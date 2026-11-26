@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nostro, Vostro and Settlement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a back-office control room — calm, exact, every entry visible.
+   IDEA: a transit line map: debtor, Bank A, Bank B, creditor and the correspondent are stations; messages and money are trains.
+   PICTURE: the live line map; the packet carries pacs.008 / pacs.009 COV and the funds along the route each method takes.
+   COLOUR and TYPE: deep green ground, lime-white signals, coral for breaks and holds, violet only for the COVE cover leg; Inter Tight + Inter.
+   LAYOUT: map band, then send form beside method + message, then three banks' books, then reconciliation and the payment log. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1714);--ink:light-dark(#10201c,#e8f1ec);--mut:light-dark(#53665f,#9db3aa);--line:light-dark(#d9e4df,#24362f);--card:light-dark(#f4f8f6,#13221e);--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--vio:#b9a2ff;--ok:light-dark(#0b7a4b,#7fdcaa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:24px;margin-bottom:12px}h3{font-size:17px;margin-bottom:8px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--g);color:#fff}.hero p{color:var(--lime);max-width:64ch;margin:10px 0 0}
+.fig{position:relative;min-height:300px;margin-top:18px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.pk{transition:transform .6s cubic-bezier(.4,0,.2,1)}
+@media(prefers-reduced-motion:reduce){.pk{transition:none}}
+.cap{color:#fff;font-weight:500;min-height:1.6em;margin-top:6px}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+input,select{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:10px 0}.chk input{width:22px;min-height:22px;flex:none}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 120px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--g);color:#fff;border-color:var(--g)}
+:root:not([data-theme=light]) button.pri{background:light-dark(var(--g),#2f8f74)}
+button:disabled{opacity:.5;cursor:default}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.res{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:15px;min-height:48px}
+.def{font-size:18px;font-weight:500;margin:0 0 6px}
+.steps{margin:8px 0 0;padding-left:20px;color:var(--mut)}.steps li{margin:3px 0}
+pre{overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;margin:8px 0 0}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.mh button{min-height:36px;font-size:14px}
+.books{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:900px){.books{grid-template-columns:minmax(0,1fr)}}
+.acct{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.acct .num{font-weight:600}.acct small{grid-column:1/-1;color:var(--mut);font-size:13px}
+.acct.flash{animation:fl 1.2s}@keyframes fl{from{background:light-dark(#e6f5c8,#1f4a3c)}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.acct.flash{animation:none}}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--bg);border:1px solid var(--line)}
+.tag.no{color:var(--ok)}.tag.vo{color:light-dark(#6a4fd0,var(--vio))}.tag.ok{color:var(--ok)}.tag.bad{color:var(--coral)}.tag.wait{color:light-dark(#8a6a00,#e6c34a)}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;color:var(--mut);font-weight:500;font-size:13px;padding:8px}td{padding:9px 8px;border-top:1px solid var(--line);vertical-align:middle}th.num{text-align:right}
+td button{min-height:36px;padding:0 10px;font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.small{font-size:13px;color:var(--mut)}.empty{color:var(--mut);padding:14px 8px}
+.why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}@media(max-width:760px){.why{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.why div{border-top:3px solid var(--g);padding-top:10px;font-size:15px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<section class="band hero"><div class="wrap">
+  <h1>Nostro and vostro tell you where the funds are. INDA, INGA and COVE tell you how they move.</h1>
+  <p>A European bank sends a USD payment to a US bank. Pick a settlement method, send it, and watch the messages, the accounts in each bank's books and the reconciliation that follows.</p>
+  <div class="fig"><svg id="map" role="img" aria-label="Route map of debtor, Bank A, Bank B, creditor and correspondent bank"></svg></div>
+  <p class="cap" id="cap"></p>
+</div></section>
+
+<section class="band"><div class="wrap grid">
+  <form class="panel" id="f">
+    <h2>Send a USD payment</h2>
+    <label>Settlement method (SttlmMtd)</label>
+    <div class="seg" id="seg"><button type="button" data-m="INDA">INDA</button><button type="button" data-m="INGA">INGA</button><button type="button" data-m="COVE">COVE</button></div>
+    <div class="row">
+      <div><label for="amt">Amount (USD)</label><input id="amt" type="number" min="1" step="100" value="25000"></div>
+      <div><label for="dbt">Debtor balance at Bank A</label><input id="dbt" type="number" min="0" step="1000" value="150000"></div>
+    </div>
+    <label class="chk" id="lateBox"><input type="checkbox" id="late"> Cover payment arrives late</label>
+    <label class="chk"><input type="checkbox" id="brk"> Bank A misses the statement entry (creates a booking break)</label>
+    <div class="row" style="margin-top:8px"><button class="pri" type="submit" id="send">Send payment</button></div>
+    <div class="res" id="res" aria-live="polite">Lumen GmbH (Bank A, Frankfurt) pays Harbor Supply Inc. (Bank B, New York) in USD.</div>
+  </form>
+
+  <div class="panel">
+    <div id="meth"></div>
+    <div class="mh"><h3 style="margin:0" id="msgT">Messages</h3><button type="button" id="copy">Copy</button></div>
+    <pre id="msg"></pre>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Same account, two perspectives</h2>
+  <p class="small" style="margin:-4px 0 14px">An account's holder keeps the real balance. Its owner keeps a mirror copy, updated from statements. Bank A's nostro at Bank B is Bank B's vostro for Bank A.</p>
+  <div class="books" id="books"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div class="panel">
+    <h2>Nostro reconciliation</h2>
+    <div id="rec"></div>
+  </div>
+  <div class="panel">
+    <h2>Payment log</h2>
+    <div id="log"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Why it matters</h2>
+  <div class="why">
+    <div><b>Who settles, and when.</b> The SttlmMtd code says which bank moves the money.</div>
+    <div><b>Delays and investigations.</b> With COVE, an instruction that arrives without its cover sits on hold.</div>
+    <div><b>Reconciliation.</b> Every nostro has to match the holder's vostro, entry for entry.</div>
+    <div><b>The full lifecycle.</b> From the pacs.008 instruction to the funds settling.</div>
+  </div>
+  <p class="small" style="margin-top:18px">Banks, BICs, names and balances are sample values. The XML is a trimmed illustration of pacs.008 and pacs.009 COV, not a complete message.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(v);
+const BIC={A:'AAAADEFF',B:'BBBBUS33',C:'CCCCUS33'};
+const NODES=[['Lumen GmbH','Debtor'],['Bank A','Bank A'],['Bank B','Bank B'],['Harbor Supply','Creditor'],['Correspondent','Corresp.']];
+/* accounts: owner keeps a mirror (nostro), holder keeps the real balance (vostro) */
+const AC={
+ AB:{owner:'A',holder:'B',real:500000,mirror:500000,n:"Bank A's USD account at Bank B"},
+ BA:{owner:'B',holder:'A',real:200000,mirror:200000,n:"Bank B's USD account at Bank A"},
+ AC:{owner:'A',holder:'C',real:1000000,mirror:1000000,n:"Bank A's USD account at the correspondent"},
+ BC:{owner:'B',holder:'C',real:300000,mirror:300000,n:"Bank B's USD account at the correspondent"}};
+const BANK={A:'Bank A · Frankfurt',B:'Bank B · New York',C:'Correspondent · New York'};
+const M={
+ INDA:{t:'INDA — Instructed Agent',d:'The receiving bank settles the payment.',s:['Bank A sends pacs.008 with SttlmMtd = INDA','Bank B, the instructed agent, debits the account it holds for Bank A','From Bank A\'s side that account is its nostro; from Bank B\'s side, a vostro','Bank B credits Harbor Supply'],acct:'AB'},
+ INGA:{t:'INGA — Instructing Agent',d:'The sending bank settles before sending the instruction.',s:['Bank A first credits the account it holds for Bank B (its vostro)','Then sends pacs.008 with SttlmMtd = INGA','Bank B sees the credit in its nostro at Bank A','Bank B credits Harbor Supply'],acct:'BA'},
+ COVE:{t:'COVE — Cover Method',d:'A separate cover payment moves the funds.',s:['pacs.008 goes straight to Bank B: the instruction','pacs.009 COV goes to the correspondent: the funds','The correspondent debits Bank A and credits Bank B','Bank B credits Harbor Supply once the cover lands'],acct:'AC'}};
+let meth='INDA',n=0,held=null;const LOG=[];
+
+/* ---- map ---- */
+const svg=$('map');let P=[];
+const pos=(i,W,H)=>i<4?[W*[.09,.36,.64,.91][i],H*.3]:[W*.5,H*.8];
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight,sm=W<560,bw=Math.min(150,W*.19),bh=46;P=[0,1,2,3,4].map(i=>pos(i,W,H));
+  const ln=(a,b,d,c)=>`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="${c||'#e6f5c8'}" stroke-opacity="${d?.55:.5}" stroke-width="${d?4:6}" ${d?'stroke-dasharray="3 9"':''} stroke-linecap="round"/>`;
+  const cv=meth==='COVE';
+  let o=ln(0,1)+ln(1,2)+ln(2,3)+ln(1,4,1,cv?'#b9a2ff':'')+ln(4,2,1,cv?'#b9a2ff':'');
+  o+=`<text x="${(P[1][0]+P[2][0])/2}" y="${P[1][1]-34}" fill="#e6f5c8" fill-opacity=".75" font-size="13" text-anchor="middle">${sm?'':'Bank A ⇄ Bank B accounts'}</text>`;
+  NODES.forEach((t,i)=>{const[x,y]=P[i];
+    o+=`<g><rect x="${x-bw/2}" y="${y-bh/2+4}" width="${bw}" height="${bh}" rx="12" fill="#00261f"/><rect id="n${i}" x="${x-bw/2}" y="${y-bh/2}" width="${bw}" height="${bh}" rx="12" fill="#0b5a4c" stroke="${i===4&&cv?'#b9a2ff':'#e6f5c8'}" stroke-opacity=".6"/><text x="${x}" y="${y+5}" fill="#fff" font-size="${sm?11:14}" font-weight="600" text-anchor="middle" font-family="Inter">${esc(sm?t[1]:t[0])}</text></g>`});
+  o+=`<g class="pk" id="pk" style="transform:translate(${P[0][0]}px,${P[0][1]-40}px)"><circle r="9" fill="#ff6f59" stroke="#fff" stroke-width="2"/><text id="pkt" y="-16" fill="#e6f5c8" font-size="13" font-weight="600" text-anchor="middle"></text></g>`;
+  svg.innerHTML=o;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches,sleep=ms=>new Promise(r=>setTimeout(r,ms));let run=0;
+async function play(h){
+  const me=++run;
+  for(const[a,b,l,cap]of h){
+    if(me!==run)return false;const pk=$('pk');if(!pk)return false;
+    pk.style.transition='none';pk.style.transform=`translate(${P[a][0]}px,${P[a][1]-40}px)`;pk.getBoundingClientRect();pk.style.transition='';
+    $('pkt').textContent=l;if(cap)$('cap').textContent=cap;
+    for(let i=0;i<5;i++)$('n'+i)?.setAttribute('fill',i===a||i===b?'#14806c':'#0b5a4c');
+    pk.querySelector('circle').setAttribute('fill',/pacs\.009|cover/i.test(l)?'#b9a2ff':'#ff6f59');
+    pk.style.transform=`translate(${P[b][0]}px,${P[b][1]-40}px)`;await sleep(still?400:900);
+  }
+  return me===run;
+}
+
+/* ---- messages ---- */
+function xml(m,id,amt){
+  const a=amt.toFixed(2);
+  let p8=`<!-- pacs.008  Bank A → Bank B -->
+<FIToFICstmrCdtTrf>
+  <GrpHdr>
+    <MsgId>${id}</MsgId>
+    <NbOfTxs>1</NbOfTxs>
+    <SttlmInf>
+      <SttlmMtd>${m}</SttlmMtd>${m==='COVE'?`
+      <InstgRmbrsmntAgt><FinInstnId><BICFI>${BIC.C}</BICFI></FinInstnId></InstgRmbrsmntAgt>
+      <InstdRmbrsmntAgt><FinInstnId><BICFI>${BIC.C}</BICFI></FinInstnId></InstdRmbrsmntAgt>`:''}
+    </SttlmInf>
+  </GrpHdr>
+  <CdtTrfTxInf>
+    <IntrBkSttlmAmt Ccy="USD">${a}</IntrBkSttlmAmt>
+    <Dbtr><Nm>Lumen GmbH</Nm></Dbtr>
+    <DbtrAgt><FinInstnId><BICFI>${BIC.A}</BICFI></FinInstnId></DbtrAgt>
+    <CdtrAgt><FinInstnId><BICFI>${BIC.B}</BICFI></FinInstnId></CdtrAgt>
+    <Cdtr><Nm>Harbor Supply Inc.</Nm></Cdtr>
+  </CdtTrfTxInf>
+</FIToFICstmrCdtTrf>`;
+  if(m==='COVE')p8+=`
+
+<!-- pacs.009 COV  Bank A → Correspondent -->
+<FICdtTrf>
+  <GrpHdr>
+    <MsgId>${id}-COV</MsgId>
+    <SttlmInf><SttlmMtd>INDA</SttlmMtd></SttlmInf>
+  </GrpHdr>
+  <CdtTrfTxInf>
+    <IntrBkSttlmAmt Ccy="USD">${a}</IntrBkSttlmAmt>
+    <Dbtr><FinInstnId><BICFI>${BIC.A}</BICFI></FinInstnId></Dbtr>
+    <Cdtr><FinInstnId><BICFI>${BIC.B}</BICFI></FinInstnId></Cdtr>
+    <UndrlygCstmrCdtTrf>
+      <Dbtr><Nm>Lumen GmbH</Nm></Dbtr>
+      <Cdtr><Nm>Harbor Supply Inc.</Nm></Cdtr>
+    </UndrlygCstmrCdtTrf>
+  </CdtTrfTxInf>
+</FICdtTrf>`;
+  return p8;
+}
+
+/* ---- render ---- */
+function method(){
+  const m=M[meth];
+  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===meth));
+  $('lateBox').style.display=meth==='COVE'?'':'none';
+  $('meth').innerHTML=`<h2>${m.t}</h2><p class="def">${m.d}</p><ol class="steps">${m.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
+  $('msgT').textContent=meth==='COVE'?'Messages: pacs.008 + pacs.009 COV':'Message: pacs.008';
+  $('msg').textContent=xml(meth,'AAAA-'+String(n+1).padStart(4,'0'),+$('amt').value||0);
+  $('cap').textContent=m.t+': '+m.d;
+  draw();
+}
+function books(flash){
+  const side=b=>{
+    const rows=Object.entries(AC).filter(([,a])=>a.owner===b||a.holder===b).map(([k,a])=>{
+      const no=a.owner===b,bal=no?a.mirror:a.real;
+      return`<div class="acct${flash&&flash.includes(k)?' flash':''}"><span>${no?`Our USD at ${a.holder==='C'?'the correspondent':'Bank '+a.holder}`:`${'Bank '+a.owner}'s USD with us`} <span class="tag ${no?'no':'vo'}">${no?'Nostro':'Vostro'}</span></span><span class="num">${usd(bal)}</span><small>${no?'Mirror copy, from statements':'Real balance — we hold it'}</small></div>`}).join('');
+    return`<div class="panel"><h3>${BANK[b]}'s books</h3>${rows}</div>`};
+  $('books').innerHTML=['A','B','C'].map(side).join('');
+}
+function rec(){
+  $('rec').innerHTML=`<table class="stack"><thead><tr><th>Nostro</th><th class="num">Owner's mirror</th><th class="num">Holder's vostro</th><th>Result</th></tr></thead><tbody>${Object.entries(AC).map(([k,a])=>{const d=a.real-a.mirror,ok=Math.abs(d)<.005;
+    return`<tr><td>${esc(a.n)}</td><td class="num">${usd(a.mirror)}</td><td class="num">${usd(a.real)}</td><td>${ok?'<span class="tag ok">Matched</span>':`<span class="tag bad">Break ${usd(d)}</span> <button type="button" data-fix="${k}">Post entry</button>`}</td></tr>`}).join('')}</tbody></table>`;
+}
+function log(){
+  if(!LOG.length){$('log').innerHTML='<p class="empty">No payments yet.</p>';return}
+  $('log').innerHTML=`<table class="stack"><thead><tr><th>ID</th><th>Method</th><th class="num">Amount</th><th>Settled through</th><th>Status</th></tr></thead><tbody>${LOG.map(x=>`<tr><td>${x.id}</td><td>${x.m}</td><td class="num">${usd(x.amt)}</td><td>${esc(x.via)}</td><td><span class="tag ${x.k}">${esc(x.st)}</span>${x.st==='On hold — no cover'?` <button type="button" data-rel="${x.id}">Cover arrives</button>`:''}</td></tr>`).join('')}</tbody></table>`;
+}
+function all(f){books(f);rec();log()}
+
+/* ---- settle ---- */
+const brk=()=>$('brk').checked;
+function post(k,v){const a=AC[k];a.real+=v;if(!brk())a.mirror+=v}
+async function finishCove(x){
+  const ok=await play([[1,4,'pacs.009 COV','The cover payment travels separately to the correspondent.'],[4,2,'cover credited','The correspondent debits Bank A and credits Bank B.'],[2,3,'credit','Bank B matches cover to instruction and credits Harbor Supply.']]);
+  post('AC',-x.amt);post('BC',x.amt);x.st='Settled';x.k='ok';held=null;
+  $('res').textContent=`Cover landed: the correspondent moved ${usd(x.amt)} from Bank A to Bank B, and Bank B credited Harbor Supply. Instruction and funds took different routes.`;
+  all(['AC','BC']);return ok;
+}
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const amt=Math.round((+$('amt').value||0)*100)/100,R=s=>$('res').textContent=s;if(amt<=0){$('amt').focus();return}
+  if(held){R('A COVE payment is still on hold waiting for its cover. Release it in the payment log first.');return}
+  const x={id:'AAAA-'+String(++n).padStart(4,'0'),m:meth,amt,via:'',st:'',k:''};$('msg').textContent=xml(meth,x.id,amt);
+  $('send').disabled=true;LOG.unshift(x);
+  const dbt=+$('dbt').value||0;
+  if(amt>dbt){x.st='Rejected — debtor funds';x.k='bad';x.via='—';R(`Bank A rejects: Lumen GmbH has only ${usd(dbt)}. Nothing is sent.`);all();$('send').disabled=false;return}
+  await play([[0,1,'pay '+usd(amt),'Lumen GmbH asks Bank A to pay Harbor Supply.']]);
+  $('dbt').value=dbt-amt;
+  if(meth==='INDA'){
+    x.via=AC.AB.n;
+    if(AC.AB.real<amt){await play([[1,2,'pacs.008 · INDA','Bank A sends the instruction with SttlmMtd INDA.'],[2,1,'pacs.004 return','Not enough in the account Bank B holds for Bank A.']]);
+      $('dbt').value=dbt;x.st='Returned — nostro short';x.k='bad';R(`Bank B can't settle: Bank A's account with it holds only ${usd(AC.AB.real)}. Payment returned, debtor refunded.`)}
+    else{await play([[1,2,'pacs.008 · INDA','Bank A sends the instruction with SttlmMtd INDA.'],[2,2,'debits vostro','Bank B settles by debiting the account it holds for Bank A — Bank A\'s nostro.'],[2,3,'credit','Bank B credits Harbor Supply.']]);
+      post('AB',-amt);x.st='Settled';x.k='ok';R(`Bank B debited Bank A's account by ${usd(amt)} and credited Harbor Supply. For Bank A that's its nostro; for Bank B, a vostro. Same account.`)}
+    all(['AB']);
+  }else if(meth==='INGA'){
+    x.via=AC.BA.n;
+    await play([[1,1,'credits Bank B','Bank A settles first: it credits the account it holds for Bank B.'],[1,2,'pacs.008 · INGA','Then sends the instruction with SttlmMtd INGA.'],[2,3,'credit','Bank B sees the funds in its nostro at Bank A and credits Harbor Supply.']]);
+    post('BA',amt);x.st='Settled';x.k='ok';R(`Bank A credited Bank B's account by ${usd(amt)} before sending the instruction. Bank B's nostro at Bank A went up; Bank A's vostro for Bank B went up by the same amount.`);all(['BA']);
+  }else{
+    x.via='Correspondent (pacs.009 COV)';
+    if(AC.AC.real<amt){x.st='Rejected — no funds at correspondent';x.k='bad';$('dbt').value=dbt;R(`Bank A's account at the correspondent holds only ${usd(AC.AC.real)}. Bank A can't send the cover, so it holds back the payment.`);all();$('send').disabled=false;return}
+    await play([[1,2,'pacs.008 · COVE','The instruction goes straight to Bank B, saying funds will come via the correspondent.']]);
+    if($('late').checked){x.st='On hold — no cover';x.k='wait';held=x;R(`Bank B has the instruction but no funds yet. It holds the payment and may open an investigation. Use "Cover arrives" in the log to release it.`);all()}
+    else await finishCove(x);
+  }
+  $('send').disabled=false;
+});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;meth=b.dataset.m;run++;method()});
+$('amt').addEventListener('input',method);
+$('log').addEventListener('click',async e=>{const id=e.target.dataset.rel;if(!id)return;const x=LOG.find(l=>l.id===id);e.target.disabled=true;if(meth!=='COVE'){meth='COVE';method()}await finishCove(x)});
+$('rec').addEventListener('click',e=>{const k=e.target.dataset.fix;if(!k)return;AC[k].mirror=AC[k].real;$('res').textContent=`Posted the missing entry: ${AC[k].n} reconciles again.`;all([k])});
+$('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('msg').textContent);e.target.textContent='Copied'}catch(err){e.target.textContent='Copy blocked'}setTimeout(()=>e.target.textContent='Copy',1500)});
+method();all();
+}
+</script>
+</body>
+</html>

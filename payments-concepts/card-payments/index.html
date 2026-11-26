@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Payment System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clear, working control room — a system you operate, not a poster.
+   IDEA: a transit line diagram: banks are stations, messages and money are trains running between them.
+   PICTURE: the live line map at the top; a packet travels hop by hop for each concept.
+   COLOUR and TYPE: deep green ground, lime-white signals, coral for declines and disputes; Inter Tight + Inter.
+   LAYOUT: map band full width, then controls beside the concept panel, then fees, ledger, end of day. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1714);--ink:light-dark(#10201c,#e8f1ec);--mut:light-dark(#53665f,#9db3aa);--line:light-dark(#d9e4df,#24362f);--card:light-dark(#f4f8f6,#13221e);--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--ok:light-dark(#0b7a4b,#7fdcaa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:24px;margin-bottom:12px}h3{font-size:17px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--g);color:#fff}
+.hero p{color:var(--lime);max-width:62ch;margin:10px 0 0}
+.fig{position:relative;min-height:300px;margin-top:22px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#pk{transition:transform .55s cubic-bezier(.4,0,.2,1)}
+@media(prefers-reduced-motion:reduce){#pk{transition:none}}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+input,select{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 120px}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:10px 0}.chk input{width:22px;min-height:22px;flex:none}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--g);color:#fff;border-color:var(--g)}
+:root:not([data-theme=light]) button.pri{background:light-dark(var(--g),#2f8f74)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.tabs button{flex:none;scroll-snap-align:start;display:flex;gap:8px;align-items:center}
+.tabs button[aria-selected=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line)}.dot.ok{background:#3fbf7f}.dot.bad{background:var(--coral)}.dot.run{background:#e6c34a}
+.def{font-size:18px;margin:14px 0 6px;font-weight:500}
+.steps{margin:10px 0 0;padding-left:20px;color:var(--mut)}.steps li{margin:3px 0}
+.note{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:15px}
+.fees .f{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+:root:not([data-theme=light]) .bar i{background:light-dark(var(--g),#5cc39d)}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;color:var(--mut);font-weight:500;font-size:13px;padding:8px}td{padding:9px 8px;border-top:1px solid var(--line);vertical-align:middle}
+th.num{text-align:right}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--card);border:1px solid var(--line)}
+.tag.ok{color:var(--ok)}.tag.bad{color:var(--coral)}
+td button{min-height:36px;padding:0 10px;font-size:14px}
+.empty{color:var(--mut);padding:18px 8px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.small{font-size:13px;color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);max-width:420px;width:calc(100% - 32px)}
+dialog::backdrop{background:#0007}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.fees .f{grid-template-columns:100px minmax(0,1fr) 90px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<section class="band hero"><div class="wrap">
+  <h1>From card tap to money in the merchant's account</h1>
+  <p>A working model of the eight payment concepts. Make a payment, run end of day, raise a dispute — and watch each message and each shilling move between the banks.</p>
+  <div class="fig" id="fig"><svg id="map" role="img" aria-label="Line map of cardholder, merchant, acquirer, network, issuer and settlement bank"></svg></div>
+  <p id="cap" style="color:#fff;font-weight:500;min-height:1.6em"></p>
+</div></section>
+
+<section class="band"><div class="wrap grid">
+  <form class="panel" id="f">
+    <h2>New payment</h2>
+    <div class="row">
+      <div><label for="amt">Amount</label><input id="amt" type="number" min="1" step="1" value="2500"></div>
+      <div><label for="cur">Currency</label><select id="cur"><option>KES</option><option>INR</option><option>USD</option></select></div>
+    </div>
+    <div class="row">
+      <div><label for="iss">Card issued by</label><select id="iss"><option>Kilele Bank</option><option>Mto Bank</option></select></div>
+      <div><label for="lim">Available on card</label><input id="lim" type="number" min="0" step="100" value="50000"></div>
+    </div>
+    <label for="risk">Issuer risk score</label>
+    <select id="risk"><option value="low">Low — frictionless</option><option value="high">High — challenge with OTP</option></select>
+    <label class="chk"><input type="checkbox" id="otp" checked> Cardholder passes the OTP / biometric</label>
+    <label class="chk"><input type="checkbox" id="tok" checked> Pay with a wallet token</label>
+    <div class="row" style="margin-top:14px"><button class="pri" type="submit">Pay</button><button type="button" id="eod">Run end of day</button></div>
+  </form>
+
+  <div class="panel">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="concept"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div class="panel fees">
+    <h2>Where the fee goes</h2>
+    <div class="row">
+      <div><label for="ic">Interchange %</label><input id="ic" type="number" step="0.05" value="1.50"></div>
+      <div><label for="sf">Scheme fee %</label><input id="sf" type="number" step="0.05" value="0.15"></div>
+      <div><label for="mk">Acquirer markup %</label><input id="mk" type="number" step="0.05" value="0.35"></div>
+    </div>
+    <div id="feeRows" style="margin-top:16px"></div>
+  </div>
+  <div class="panel">
+    <h2>End of day</h2>
+    <label class="chk"><input type="checkbox" id="inj"> Inject a mismatch into the bank statement</label>
+    <div id="eodOut"><p class="empty">Approved payments wait here until you run end of day. Clearing nets them per bank, settlement moves the money, reconciliation checks three sources agree.</p></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap panel">
+  <h2>Transaction ledger</h2>
+  <div id="ledger"></div>
+  <p class="small">Banks, names and rates are sample values for the model.</p>
+</div></section>
+
+<dialog id="dlg"><h3 id="dT">Chargeback</h3><p id="dB"></p><div class="row"><button class="pri" id="dWin">Merchant submits evidence</button><button id="dLose">Merchant accepts — refund</button></div><p><button id="dX" style="width:100%">Cancel</button></p></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const N=[['Cardholder','Card'],['Merchant','Shop'],['Acquirer','Acq.'],['Network','Network'],['Issuer','Issuer'],['Settlement bank','Settle']];
+const C=[
+ {id:'auth',t:'Authorization',d:'A yes or no in seconds.',s:['Card tap goes to the merchant','Merchant → acquirer → network → issuer','Issuer checks funds, limits and fraud signals','Approved or declined travels back the same path']},
+ {id:'clear',t:'Clearing',d:'Agreeing on who owes whom.',s:['Acquirers send batches of approved payments','The network matches and nets them in end-of-day cycles','Issuers get transaction details','Each bank gets one net position, ready to settle']},
+ {id:'settle',t:'Settlement',d:'When money actually moves.',s:['The network issues its settlement report','Issuers pay into the settlement bank','The acquirer receives funds','The merchant is credited, minus fees']},
+ {id:'ic',t:'Interchange',d:'The fee nobody sees at checkout.',s:['Interchange goes to the issuer','Scheme fee goes to the network','Markup goes to the acquirer','Together they make the MDR; the merchant gets sale minus MDR']},
+ {id:'tok',t:'Tokenization',d:'Your card number, never exposed.',s:['The card number goes to the token service','A token is issued to the wallet','Payments use the token; the real number is never stored by the merchant','The network detokenizes before it reaches the issuer']},
+ {id:'3ds',t:'3-D Secure',d:'Proving it is really you.',s:['At checkout the issuer ACS runs a risk check','Low risk: frictionless','High risk: challenge with OTP or biometric','Pass and the payment goes on to authorization']},
+ {id:'cb',t:'Chargebacks',d:"The customer's undo button.",s:['Cardholder disputes with the issuer','Issuer → network → acquirer → merchant','Merchant responds and submits evidence','Merchant wins, or the cardholder is refunded']},
+ {id:'rec',t:'Reconciliation',d:'Every shilling accounted for.',s:['Bank statement, internal ledger and processor report go in','The matching engine compares them line by line','Matched lines close the books','Exceptions are flagged to investigate']}];
+const HOPS={
+ tok:[[0,3,'card number'],[3,0,'token issued'],[0,1,'pay with token'],[3,4,'detokenized']],
+ '3ds':[[1,4,'ACS risk check'],[4,0,'OTP challenge'],[0,4,'OTP ok'],[4,1,'authenticated']],
+ auth:[[0,1,'tap'],[1,2,'request'],[2,3,'request'],[3,4,'request'],[4,3,'decision'],[3,2,'decision'],[2,1,'decision']],
+ clear:[[2,3,'batch'],[3,4,'details'],[3,2,'net position']],
+ settle:[[4,5,'issuer pays'],[5,2,'funds'],[2,1,'credit − fees']],
+ ic:[[1,2,'markup'],[2,3,'scheme fee'],[3,4,'interchange']],
+ cb:[[0,4,'dispute'],[4,3,'dispute'],[3,2,'dispute'],[2,1,'dispute'],[1,2,'evidence'],[2,3,'evidence'],[3,4,'evidence']],
+ rec:[[5,1,'statement'],[2,1,'processor report']]};
+const S={tx:[],sel:'auth',last:null,eod:null,n:0};
+const R=()=>({ic:+$('ic').value/100||0,sf:+$('sf').value/100||0,mk:+$('mk').value/100||0});
+const fmt=(v,c)=>{try{return new Intl.NumberFormat('en',{style:'currency',currency:c,maximumFractionDigits:2}).format(v)}catch(e){return c+' '+v.toFixed(2)}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---- map ---- */
+const svg=$('map');let P=[];
+function pos(i,W,H){return i<5?[W*(.1+i*.2),H*.34]:[W*.8,H*.8]}
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight,sm=W<560;P=N.map((_,i)=>pos(i,W,H));
+  const bw=Math.min(140,W*.18),bh=46;
+  let o='';
+  for(let i=0;i<4;i++)o+=`<line x1="${P[i][0]}" y1="${P[i][1]}" x2="${P[i+1][0]}" y2="${P[i+1][1]}" stroke="#e6f5c8" stroke-opacity=".5" stroke-width="6" stroke-linecap="round"/>`;
+  o+=`<path d="M${P[4][0]} ${P[4][1]} L${P[5][0]} ${P[5][1]} L${P[2][0]} ${P[5][1]} L${P[2][0]} ${P[2][1]}" fill="none" stroke="#e6f5c8" stroke-opacity=".35" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>`;
+  o+=`<text x="${(P[2][0]+P[5][0])/2}" y="${P[5][1]+34}" fill="#e6f5c8" fill-opacity=".7" font-size="13" text-anchor="middle">money moves on this line</text>`;
+  N.forEach((n,i)=>{const[x,y]=P[i];
+    o+=`<g id="n${i}"><rect x="${x-bw/2}" y="${y-bh/2+4}" width="${bw}" height="${bh}" rx="12" fill="#00261f"/><rect x="${x-bw/2}" y="${y-bh/2}" width="${bw}" height="${bh}" rx="12" fill="#0b5a4c" stroke="#e6f5c8" stroke-opacity=".55"/><text x="${x}" y="${y+5}" fill="#fff" font-size="${sm?12:14}" font-weight="600" text-anchor="middle" font-family="Inter">${sm?n[1]:n[0]}</text></g>`});
+  o+=`<g id="pk" style="transform:translate(${P[0][0]}px,${P[0][1]-40}px)"><circle r="9" fill="#ff6f59" stroke="#fff" stroke-width="2"/><text id="pkt" y="-16" fill="#e6f5c8" font-size="13" font-weight="600" text-anchor="middle"></text></g>`;
+  svg.innerHTML=o;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+let run=0;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+async function play(id){
+  const me=++run,h=HOPS[id]||[];
+  for(const[a,b,l]of h){
+    if(me!==run)return;
+    const pk=$('pk');if(!pk)return;
+    pk.style.transition='none';pk.style.transform=`translate(${P[a][0]}px,${P[a][1]-40}px)`;pk.getBoundingClientRect();pk.style.transition='';
+    $('pkt').textContent=l;
+    N.forEach((_,i)=>{const r=$('n'+i)?.children[1];if(r)r.setAttribute('fill',i===a||i===b?'#14806c':'#0b5a4c')});
+    pk.style.transform=`translate(${P[b][0]}px,${P[b][1]-40}px)`;
+    await sleep(still?400:850);
+  }
+}
+
+/* ---- concepts ---- */
+function status(id,t){
+  if(!t)return['','Make a payment to see this stage run.'];
+  const c=t.cur,f=v=>fmt(v,c);
+  switch(id){
+  case'tok':return t.tok?['ok',`Paid with token •••• ${t.token}. The merchant never saw the card number.`]:['','Card number entered directly — no token used for this payment.'];
+  case'3ds':return t.risk==='low'?['ok','Low risk: frictionless — no challenge shown.']:t.otp?['ok','High risk: challenged with OTP, cardholder passed.']:['bad','High risk: challenge failed. Payment stopped before authorization.'];
+  case'auth':return t.st==='declined'?['bad',`Declined — ${t.why}.`]:['ok',`Approved by ${t.iss} in a few hundred milliseconds. Funds held, not moved yet.`];
+  case'ic':return t.st==='declined'?['','No fees on a declined payment.']:['ok',`MDR ${f(t.mdr)} on ${f(t.amt)}: ${f(t.fic)} interchange, ${f(t.fsf)} scheme, ${f(t.fmk)} markup.`];
+  case'clear':return t.st==='declined'?['','Declined payments are not cleared.']:t.cleared?['ok',`Cleared in end-of-day cycle ${t.cleared}.`]:['run','Waiting for the end-of-day batch.'];
+  case'settle':return t.st==='declined'?['','Nothing to settle.']:t.cleared?['ok',`Merchant credited ${f(t.net)} after fees.`]:['run','Funds have not moved yet. Run end of day.'];
+  case'cb':return t.cb==='won'?['ok','Disputed — merchant submitted evidence and won.']:t.cb==='lost'?['bad',`Disputed — ${f(t.amt)} refunded to the cardholder.`]:['','No dispute. Use “Dispute” in the ledger to raise one.'];
+  case'rec':return t.rec?[t.rec==='matched'?'ok':'bad',t.rec==='matched'?'Matched across all three sources. Books closed.':'Exception — sources disagree. Investigate.']:['run','Reconciled after end of day.'];
+  }
+}
+function tabs(){
+  $('tabs').innerHTML=C.map(c=>{const[k]=status(c.id,S.last);return`<button type="button" role="tab" aria-selected="${c.id===S.sel}" data-id="${c.id}"><span class="dot ${k}"></span>${c.t}</button>`}).join('');
+  const c=C.find(x=>x.id===S.sel),[k,msg]=status(c.id,S.last);
+  $('concept').innerHTML=`<p class="def">${c.d}</p><ol class="steps">${c.s.map(x=>`<li>${x}</li>`).join('')}</ol><div class="note"><span class="tag ${k==='run'?'':k}">${S.last?S.last.id:'No payment yet'}</span> ${esc(msg)}</div><p style="margin:12px 0 0"><button type="button" id="replay">Play this on the map</button></p>`;
+  $('cap').textContent=c.t+' — '+c.d;
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sel=b.dataset.id;tabs();play(S.sel)});
+$('concept').addEventListener('click',e=>{if(e.target.id==='replay')play(S.sel)});
+
+/* ---- fees ---- */
+function fees(){
+  const r=R(),t=S.last,amt=t&&t.st!=='declined'?t.amt:+$('amt').value||0,c=t?t.cur:$('cur').value,m=r.ic+r.sf+r.mk;
+  const rows=[['Interchange → issuer',amt*r.ic],['Scheme fee → network',amt*r.sf],['Markup → acquirer',amt*r.mk],['MDR (total)',amt*m],['Merchant gets',amt*(1-m)]];
+  $('feeRows').innerHTML=rows.map(([l,v])=>`<div class="f"><span>${l}</span><span class="bar"><i style="width:${amt?Math.max(1,v/amt*100):0}%"></i></span><span class="num">${fmt(v,c)}</span></div>`).join('')+`<p class="small">On ${fmt(amt,c)} — MDR ${(m*100).toFixed(2)}%.</p>`;
+}
+['ic','sf','mk','amt','cur'].forEach(i=>$(i).addEventListener('input',fees));
+
+/* ---- pay ---- */
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const amt=Math.round((+$('amt').value||0)*100)/100;if(amt<=0){$('amt').focus();return}
+  const r=R(),t={id:'TX'+String(++S.n).padStart(3,'0'),amt,cur:$('cur').value,iss:$('iss').value,risk:$('risk').value,otp:$('otp').checked,tok:$('tok').checked,token:String(1000+Math.floor(Math.random()*9000)),cb:null,cleared:0,rec:null};
+  const lim=+$('lim').value||0;
+  if(t.risk==='high'&&!t.otp){t.st='declined';t.why='3-D Secure challenge failed'}
+  else if(amt>lim){t.st='declined';t.why='insufficient funds on the card'}
+  else{t.st='approved';$('lim').value=Math.round((lim-amt)*100)/100}
+  t.fic=amt*r.ic;t.fsf=amt*r.sf;t.fmk=amt*r.mk;t.mdr=t.fic+t.fsf+t.fmk;t.net=amt-t.mdr;
+  S.tx.unshift(t);S.last=t;render();
+  const seq=[...(t.tok?['tok']:[]),'3ds',...(t.st==='declined'&&t.risk==='high'&&!t.otp?[]:['auth'])];
+  for(const id of seq){S.sel=id;tabs();await play(id);}
+});
+
+/* ---- end of day ---- */
+$('eod').addEventListener('click',async()=>{
+  const b=S.tx.filter(t=>t.st==='approved'&&!t.cleared);
+  const refunds=S.tx.filter(t=>t.cb==='lost'&&!t.refundSettled);
+  if(!b.length&&!refunds.length){$('eodOut').innerHTML='<p class="empty">Nothing waiting. Make an approved payment first.</p>';return}
+  const cyc=(S.eod?S.eod.cyc:0)+1,c=(b[0]||refunds[0]).cur,net={},add=(k,v)=>net[k]=(net[k]||0)+v;
+  b.forEach(t=>{t.cleared=cyc;add(t.iss,-(t.amt-t.fic));add('Network',t.fsf);add('Pwani Acquiring',t.amt-t.fic-t.fsf)});
+  refunds.forEach(t=>{t.refundSettled=1;add(t.iss,t.amt);add('Pwani Acquiring',-t.amt)});
+  const lines=[...b.map(t=>({id:t.id,exp:t.net})),...refunds.map(t=>({id:t.id+' chargeback',exp:-t.amt}))];
+  lines.forEach((l,i)=>{l.proc=l.exp;l.bank=($('inj').checked&&i===lines.length-1)?l.exp-Math.max(1,Math.round(l.exp*.01)):l.exp;l.ok=Math.abs(l.bank-l.exp)<.005});
+  b.forEach(t=>{t.rec=lines.find(l=>l.id===t.id).ok?'matched':'exception'});
+  S.eod={cyc,c,net,lines};render();
+  for(const id of['clear','settle','rec']){S.sel=id;tabs();await play(id)}
+});
+function eod(){
+  const E=S.eod;if(!E)return;const f=v=>fmt(v,E.c),ex=E.lines.filter(l=>!l.ok).length;
+  $('eodOut').innerHTML=`<h3 style="margin-top:8px">Clearing — net position per bank, cycle ${E.cyc}</h3>
+  <table class="stack"><thead><tr><th>Bank</th><th class="num">Net</th></tr></thead><tbody>${Object.entries(E.net).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num" style="color:${v<0?'var(--coral)':'var(--ok)'}">${v<0?'pays ':'receives '}${f(Math.abs(v))}</td></tr>`).join('')}</tbody></table>
+  <h3 style="margin-top:18px">Reconciliation — ${ex?`<span style="color:var(--coral)">${ex} exception${ex>1?'s':''} to investigate</span>`:'all matched, books closed'}</h3>
+  <table class="stack"><thead><tr><th>Line</th><th class="num">Internal ledger</th><th class="num">Processor report</th><th class="num">Bank statement</th><th>Result</th></tr></thead><tbody>${E.lines.map(l=>`<tr><td>${esc(l.id)}</td><td class="num">${f(l.exp)}</td><td class="num">${f(l.proc)}</td><td class="num">${f(l.bank)}</td><td><span class="tag ${l.ok?'ok':'bad'}">${l.ok?'Matched':'Exception'}</span></td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---- chargebacks ---- */
+let cbT=null;
+$('ledger').addEventListener('click',e=>{const b=e.target.closest('button[data-cb]');if(!b)return;cbT=S.tx.find(t=>t.id===b.dataset.cb);
+  $('dB').textContent=`The cardholder disputes ${cbT.id} (${fmt(cbT.amt,cbT.cur)}) with ${cbT.iss}. It travels issuer → network → acquirer → merchant. How does the merchant respond?`;
+  $('dlg').showModal();S.last=cbT;S.sel='cb';tabs();play('cb')});
+const close=r=>{$('dlg').close();if(r&&cbT){cbT.cb=r;S.last=cbT;render();S.sel='cb';tabs()}};
+$('dWin').onclick=()=>close('won');$('dLose').onclick=()=>close('lost');$('dX').onclick=()=>close(null);
+
+/* ---- ledger ---- */
+function ledger(){
+  if(!S.tx.length){$('ledger').innerHTML='<p class="empty">No payments yet. Use the form to make the first one.</p>';return}
+  $('ledger').innerHTML=`<table class="stack"><thead><tr><th>ID</th><th class="num">Amount</th><th>Issuer</th><th>Path</th><th>Status</th><th class="num">MDR</th><th class="num">Merchant net</th><th></th></tr></thead><tbody>${S.tx.map(t=>{
+    const st=t.st==='declined'?['bad','Declined']:t.cb==='lost'?['bad','Refunded']:t.cb==='won'?['ok','Dispute won']:t.rec==='exception'?['bad','Exception']:t.rec?['ok','Settled']:['','Approved'];
+    const path=[t.tok?'Token':'PAN',t.risk==='low'?'frictionless':t.otp?'OTP':'OTP failed'].join(' · ');
+    return`<tr><td>${t.id}</td><td class="num">${fmt(t.amt,t.cur)}</td><td>${esc(t.iss)}</td><td>${path}</td><td><span class="tag ${st[0]}">${st[1]}</span></td><td class="num">${t.st==='declined'?'—':fmt(t.mdr,t.cur)}</td><td class="num">${t.st==='declined'?'—':fmt(t.cb==='lost'?t.net-t.amt:t.net,t.cur)}</td><td>${t.st==='approved'&&!t.cb?`<button type="button" data-cb="${t.id}">Dispute</button>`:''}</td></tr>`}).join('')}</tbody></table>`;
+}
+function render(){tabs();fees();ledger();eod()}
+render();
+}
+</script>
+</body>
+</html>
